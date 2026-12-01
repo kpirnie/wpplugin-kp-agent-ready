@@ -40,7 +40,7 @@ class MarkdownNegotiation extends AbstractModule
     /**
      * register
      *
-     * Attaches the maybeServe() method to template_redirect.
+     * Runs negotiation after WordPress and other plugins finish template redirects.
      *
      * @since 1.0.0
      * @access public
@@ -52,7 +52,7 @@ class MarkdownNegotiation extends AbstractModule
      */
     public function register(): void
     {
-        add_action('template_redirect', [$this, 'maybeServe'], 2);
+        add_filter('template_include', [$this, 'maybeServe'], PHP_INT_MAX);
     }
 
     /**
@@ -67,31 +67,33 @@ class MarkdownNegotiation extends AbstractModule
      * @author Kevin Pirnie <iam@kevinpirnie.com>
      * @package KP Agent Ready
      *
-     * @return void This method does not return anything
+     * @param string $template The template selected by WordPress
+     *
+     * @return string The original template when Markdown is not served
      *
      */
-    public function maybeServe(): void
+    public function maybeServe(string $template): string
     {
         // make sure we have this enabled, and we're on a single post
-        if (! $this->opt('markdown_enabled', true)) return;
-        if (! is_singular()) return;
+        if (! $this->opt('markdown_enabled', true)) return $template;
+        if (! is_singular() || is_preview() || http_response_code() >= 300) return $template;
 
         // the response varies by Accept regardless of which branch we take, so caches
         // and CDNs need to know before we decide anything
-        header('Vary: Accept');
+        header('Vary: Accept', false);
 
         // make sure we accept the proper content type of what we want to serve up here
         $accept = sanitize_text_field(wp_unslash($_SERVER['HTTP_ACCEPT'] ?? ''));
         if (! $this->prefersMarkdown($accept)) {
-            return;
+            return $template;
         }
 
         // setup the post
         global $post;
-        if (! $post instanceof \WP_Post) return;
+        if (! $post instanceof \WP_Post || ! is_post_publicly_viewable($post)) return $template;
 
-        // never leak protected content - core only enforces this inside get_the_content()
-        if (post_password_required($post)) return;
+        // Keep password-protected content on the normal template path.
+        if ($post->post_password !== '' || post_password_required($post)) return $template;
 
         // setup the relevant post data
         $title = wp_strip_all_tags(get_the_title($post));
@@ -101,6 +103,7 @@ class MarkdownNegotiation extends AbstractModule
         $md      = HtmlToMarkdown::convert($content);
 
         // setup the return markdown content
+        nocache_headers();
         status_header(200);
         header('Content-Type: text/markdown; charset=UTF-8');
         header('X-Content-Type-Options: nosniff');
