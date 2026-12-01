@@ -7,8 +7,8 @@
  * Version:      1.2.08
  * Author:       Kevin Pirnie
  * Author URI:   https://kevinpirnie.com/
- * License:      GPL-3.0-or-later
- * License URI:  https://www.gnu.org/licenses/gpl-3.0.html
+ * License:      MIT
+ * License URI:  https://opensource.org/license/mit
  * Text Domain:  kp-agent-ready
  * Requires PHP: 8.2
  * Requires at least: 6.8
