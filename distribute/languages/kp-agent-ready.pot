@@ -1,15 +1,15 @@
 # Copyright (C) 2026 Kevin Pirnie
-# This file is distributed under the GPL-3.0-or-later.
+# This file is distributed under the MIT.
 msgid ""
 msgstr ""
-"Project-Id-Version: KP Agent Ready 1.2.08\n"
+"Project-Id-Version: KP Agent Ready 1.2.15\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/kp-agent-ready\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-29T12:54:49+00:00\n"
+"POT-Creation-Date: 2026-12-01T16:38:41+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: kp-agent-ready\n"
@@ -43,36 +43,36 @@ msgstr ""
 msgid "KP Agent Ready cannot be network activated. Please activate it on individual sites only."
 msgstr ""
 
-#: src/Modules/LlmsTxt.php:266
+#: src/Modules/LlmsTxt.php:325
 msgid "Permission denied."
 msgstr ""
 
-#: src/Modules/LlmsTxt.php:274
+#: src/Modules/LlmsTxt.php:333
 msgid "Files regenerated successfully."
 msgstr ""
 
-#: src/Modules/LlmsTxt.php:315
+#: src/Modules/LlmsTxt.php:374
 msgid "KP Agent Ready — llms.txt write failed"
 msgstr ""
 
-#: src/Modules/LlmsTxt.php:316
-msgid "Your hosting environment prevented automatic file creation. Copy the content below and paste it into the matching file in the root of your WordPress installation manually."
+#: src/Modules/LlmsTxt.php:375
+msgid "Automatic publication failed. Check for existing files and verify the installation directory is writable. If you publish the copies below manually, you must also update or remove them manually."
 msgstr ""
 
 #. translators: %s: filename
-#: src/Modules/LlmsTxt.php:367
-#: src/Modules/LlmsTxt.php:375
+#: src/Modules/LlmsTxt.php:426
+#: src/Modules/LlmsTxt.php:434
 #, php-format
 msgid "Could not write %s."
 msgstr ""
 
-#: src/Modules/LlmsTxt.php:416
-#: src/Modules/LlmsTxt.php:483
+#: src/Modules/LlmsTxt.php:475
+#: src/Modules/LlmsTxt.php:542
 msgid "Pages"
 msgstr ""
 
-#: src/Modules/LlmsTxt.php:425
-#: src/Modules/LlmsTxt.php:492
+#: src/Modules/LlmsTxt.php:484
+#: src/Modules/LlmsTxt.php:551
 msgid "Blog Posts"
 msgstr ""
 

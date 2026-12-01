@@ -4,7 +4,7 @@ Tags: ai, agents, mcp, well-known, markdown
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.2.08
+Stable tag: 1.2.15
 License: MIT
 License URI: https://opensource.org/license/mit
 
@@ -143,6 +143,17 @@ Yes — see the Developer Filters section in the Description tab.
 8. LLMS
 
 == Changelog ==
+
+= 1.2.15 =
+* Update: Tested up to to WordPress 7.2.
+* Update: Add the security policy, contributing guide, issue templates, pull request template, and funding links.
+* Update: Switch the plugin and package metadata to the MIT License and refresh the README badges.
+* Update: Correct documentation for feature defaults, discovery endpoints, Markdown negotiation, llms.txt generation, and the build process.
+* Fix: Track ownership of generated llms.txt files so existing files managed outside the plugin are preserved.
+* Fix: Remove plugin-managed llms.txt files when included content loses public access, generation is disabled, or the plugin is deactivated.
+* Fix: Disable automatic llms.txt generation on multisite to prevent sites from overwriting shared files.
+* Fix: Run Markdown negotiation after WordPress template redirects so redirect-based access checks can run first.
+* Fix: Skip Markdown responses for previews, password-protected posts, and posts that are not publicly viewable. Send no-cache headers on Markdown responses.
 
 = 1.2.08 =
 * Fix: LLMS txt generation no longer posts password protected content
