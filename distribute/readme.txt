@@ -5,8 +5,8 @@ Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
 Stable tag: 1.2.08
-License: GPL-3.0-or-later
-License URI: https://www.gnu.org/licenses/gpl-3.0.html
+License: MIT
+License URI: https://opensource.org/license/mit
 
 Make your WordPress site discoverable and usable by AI agents via well-known endpoints, MCP, OAuth, and Markdown negotiation.
 
