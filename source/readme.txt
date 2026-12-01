@@ -2,7 +2,7 @@
 Contributors: kevp75
 Tags: ai, agents, mcp, well-known, markdown
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
 Stable tag: 1.2.08
 License: GPL-3.0-or-later

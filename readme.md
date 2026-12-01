@@ -16,6 +16,7 @@ Nothing here requires an Apache or Nginx rule. Every endpoint dispatches off the
 
 * PHP 8.2 or higher
 * WordPress 6.8 or higher
+* Tested up to: WordPress 7.2
 * Single-site only — the plugin refuses network activation
 
 ## Repository layout
