@@ -62,6 +62,8 @@ When enabled, generates physical `llms.txt` and `llms-full.txt` files in the Wor
 
 WordPress cron handles automatic regeneration after eligible content is saved, its publish status changes, or plugin settings are saved. Generated listings use published content without post passwords. A manual Regenerate button is available in the llms.txt settings tab. If your host prevents direct file writes, the generated content is displayed in the admin as a copyable textarea so you can create the files manually.
 
+Automatic file generation is available on single-site installations. Files from earlier versions and manually managed files are left in place unless the plugin has a record of writing that exact content. Review and remove or archive existing files before regenerating if you want the plugin to manage those paths.
+
 Configurable options include a custom intro block, toggling pages and posts independently, selecting additional custom post types, setting the excerpt word limit for `llms-full.txt`, and defining optional additional links that appear under an `## Optional` section in both files.
 
 = Developer Filters =

@@ -126,8 +126,8 @@ final class Plugin
     /**
      * deactivate
      *
-     * Runs on plugin deactivation — clears any pending llms.txt regeneration
-     * event so nothing stays queued once we're switched off.
+     * Runs on plugin deactivation — withdraws generated llms.txt output
+     * and clears pending regeneration.
      *
      * @since 1.0.0
      * @access public
@@ -139,6 +139,6 @@ final class Plugin
      */
     public static function deactivate(): void
     {
-        LlmsTxt::clearSchedule();
+        LlmsTxt::deleteFiles();
     }
 }

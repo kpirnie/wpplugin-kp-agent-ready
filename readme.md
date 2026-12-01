@@ -82,6 +82,8 @@ All plugin settings live in one option key, `kp_agent_ready`. Activation registe
 
 `llms.txt` and `llms-full.txt` are physical files written to `ABSPATH`. When the filesystem refuses the write, the generated content is stored and surfaced in the admin so it can be placed manually.
 
+Automatic file generation is available on single-site installations. Files from earlier versions and manually managed files are left in place unless the plugin has a record of writing that exact content. Review and remove or archive existing files before regenerating if you want the plugin to manage those paths.
+
 ## Coding standards
 
 See [Contributing](CONTRIBUTING.md) for development setup and how to submit changes. Report security issues through the private channels in the [Security Policy](SECURITY.md).

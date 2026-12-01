@@ -49,6 +49,9 @@ class LlmsTxt extends AbstractModule
     /** Filename for the full file in the web root. */
     private const FILE_FULL = 'llms-full.txt';
 
+    /** Stores the hashes of files written by this site. */
+    private const FILE_HASHES = 'kp_agent_ready_llms_file_hashes';
+
     /** Transient key for write-failure content (slim). */
     private const TRANSIENT_SLIM = 'kp_agent_ready_llms_slim_content';
 
@@ -82,6 +85,13 @@ class LlmsTxt extends AbstractModule
      */
     public function register(): void
     {
+        if (is_multisite()) {
+            return;
+        }
+
+        add_action('update_option_' . Plugin::OPTION_KEY, [$this, 'onSettingsSaved'], 20);
+        add_action('add_option_' . Plugin::OPTION_KEY, [$this, 'onSettingsSaved'], 20);
+
         // Bound before the enabled check so an already-queued event still resolves
         add_action(self::CRON_HOOK, [$this, 'cronGenerate']);
 
@@ -93,8 +103,9 @@ class LlmsTxt extends AbstractModule
         add_action('save_post',              [$this, 'onPostSave'],      20, 2);
         add_action('transition_post_status', [$this, 'onStatusChange'],  20, 3);
 
-        // Regenerate when our own settings are saved
-        add_action('update_option_' . Plugin::OPTION_KEY, [$this, 'onSettingsSaved'], 20);
+        // Withdraw generated content when an update removes public access.
+        add_action('post_updated', [$this, 'onPostUpdated'], 20, 3);
+        add_action('deleted_post', [$this, 'onPostDeleted'], 20, 2);
 
         // AJAX handler
         add_action('wp_ajax_' . self::AJAX_ACTION, [$this, 'ajaxRegenerate']);
@@ -173,7 +184,52 @@ class LlmsTxt extends AbstractModule
             return;
         }
 
+        if ($old_status === 'publish') {
+            self::deleteFiles();
+        }
+
         $this->scheduleGenerate();
+    }
+
+    /**
+     * Withdraw published output when a post gains a password or changes type.
+     *
+     * @param int      $post_id     The updated post ID
+     * @param \WP_Post $post_after  The updated post
+     * @param \WP_Post $post_before The original post
+     *
+     * @return void
+     */
+    public function onPostUpdated(int $post_id, \WP_Post $post_after, \WP_Post $post_before): void
+    {
+        if ($post_before->post_status !== 'publish' || $post_before->post_password !== '') {
+            return;
+        }
+
+        if (! $this->isIncludedPostType($post_before->post_type)) {
+            return;
+        }
+
+        if ($post_after->post_password !== '' || $post_after->post_type !== $post_before->post_type) {
+            self::deleteFiles();
+            $this->scheduleGenerate();
+        }
+    }
+
+    /**
+     * Withdraw generated output when a published post is permanently deleted.
+     *
+     * @param int      $post_id The deleted post ID
+     * @param \WP_Post $post    The deleted post
+     *
+     * @return void
+     */
+    public function onPostDeleted(int $post_id, \WP_Post $post): void
+    {
+        if ($post->post_status === 'publish' && $this->isIncludedPostType($post->post_type)) {
+            self::deleteFiles();
+            $this->scheduleGenerate();
+        }
     }
 
     /**
@@ -239,9 +295,12 @@ class LlmsTxt extends AbstractModule
      */
     public function onSettingsSaved(): void
     {
-        // Re-read options from DB since $this->options was loaded at boot
+        // Withdraw files built with the previous settings before generating again.
+        self::deleteFiles();
         $this->options = (array) get_option(Plugin::OPTION_KEY, []);
-        $this->generate();
+        if ($this->opt('llms_enabled', false)) {
+            $this->generate();
+        }
     }
 
     /**
@@ -313,7 +372,7 @@ class LlmsTxt extends AbstractModule
 
         echo '<div class="notice notice-warning">';
         echo '<p><strong>' . esc_html__('KP Agent Ready — llms.txt write failed', 'kp-agent-ready') . '</strong></p>';
-        echo '<p>' . esc_html__('Your hosting environment prevented automatic file creation. Copy the content below and paste it into the matching file in the root of your WordPress installation manually.', 'kp-agent-ready') . '</p>';
+        echo '<p>' . esc_html__('Automatic publication failed. Check for existing files and verify the installation directory is writable. If you publish the copies below manually, you must also update or remove them manually.', 'kp-agent-ready') . '</p>';
 
         if ($slim) {
             echo '<p><strong>llms.txt</strong> &rarr; paste into <code>' . esc_html(ABSPATH . 'llms.txt') . '</code></p>';
@@ -735,7 +794,18 @@ class LlmsTxt extends AbstractModule
 
         $path = rtrim(ABSPATH, '/') . '/' . ltrim($filename, '/');
 
-        return (bool) $wp_filesystem->put_contents($path, $content, FS_CHMOD_FILE);
+        $hashes = (array) get_option(self::FILE_HASHES, []);
+        if (is_link($path) || ($wp_filesystem->exists($path) && ! self::matchesFileHash($path, $hashes[$filename] ?? ''))) {
+            return false;
+        }
+
+        if (! $wp_filesystem->put_contents($path, $content, FS_CHMOD_FILE)) {
+            return false;
+        }
+
+        $hashes[$filename] = hash('sha256', $content);
+        update_option(self::FILE_HASHES, $hashes, false);
+        return true;
     }
 
     // -------------------------------------------------------------------------
@@ -775,7 +845,7 @@ class LlmsTxt extends AbstractModule
      * deleteFiles
      *
      * Removes both generated files and their associated transients from disk.
-     * Called on plugin uninstall.
+     * Called when output is withdrawn, on deactivation, and on uninstall.
      *
      * @since 1.2.0
      * @access public
@@ -787,11 +857,22 @@ class LlmsTxt extends AbstractModule
      */
     public static function deleteFiles(): void
     {
+        $hashes = (array) get_option(self::FILE_HASHES, []);
         foreach ([self::FILE_SLIM, self::FILE_FULL] as $file) {
             $path = rtrim(ABSPATH, '/') . '/' . $file;
-            if (file_exists($path)) {
+            if (self::matchesFileHash($path, $hashes[$file] ?? '')) {
                 wp_delete_file($path);
+                if (file_exists($path)) {
+                    continue;
+                }
             }
+            unset($hashes[$file]);
+        }
+
+        if ($hashes) {
+            update_option(self::FILE_HASHES, $hashes, false);
+        } else {
+            delete_option(self::FILE_HASHES);
         }
 
         delete_transient(self::TRANSIENT_SLIM);
@@ -800,6 +881,24 @@ class LlmsTxt extends AbstractModule
 
         // clear the cron
         self::clearSchedule();
+    }
+
+    /**
+     * Check that a regular file still matches the last content this site wrote.
+     *
+     * @param string $path The absolute file path
+     * @param string $hash The saved content hash
+     *
+     * @return bool Whether the file is owned by this site
+     */
+    private static function matchesFileHash(string $path, string $hash): bool
+    {
+        if ($hash === '' || is_link($path) || ! is_file($path) || ! is_readable($path)) {
+            return false;
+        }
+
+        $actual = hash_file('sha256', $path);
+        return is_string($actual) && hash_equals($hash, $actual);
     }
 
     /**
