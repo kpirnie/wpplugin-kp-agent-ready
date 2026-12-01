@@ -10,14 +10,14 @@
 
 Make your WordPress site discoverable and usable by AI agents. Implements the emerging suite of agent-readiness standards — `.well-known` endpoints, `llms.txt`, WebMCP tools, RFC 8288 Link headers, Content Signals in `robots.txt`, and markdown content negotiation — all configurable from the WordPress admin.
 
-Nothing here requires an Apache or Nginx rule. Every endpoint dispatches off the request inside WordPress.
+WordPress serves the discovery endpoints when the web server forwards those requests to it. See the [plugin readme](source/readme.txt) for endpoint paths, feature settings, and troubleshooting.
 
 ## Requirements
 
 * PHP 8.2 or higher
 * WordPress 6.8 or higher
 * Tested up to: WordPress 7.2
-* Single-site only — the plugin refuses network activation
+* Network activation is blocked
 
 ## Repository layout
 
@@ -34,18 +34,17 @@ source/                  everything that is worked on
     readme.txt
     LICENSE
 distribute/              the built plugin, committed, installable as-is
-vendor/                  composer dependencies, not committed
 ```
 
 ## Building
 
+The build requires Bash, rsync, and WP-CLI with the i18n command.
+
 ```bash
-composer install
-npm install
 ./build.sh
 ```
 
-`build.sh` wipes `distribute` and rebuilds it every time. It checks that the plugin header version, the `KP_AGENT_READY_VERSION` constant and the readme stable tag all agree, copies the PHP and the supporting files, builds the autoloader, and generates `languages/kp-agent-ready.pot` with WP-CLI. `composer.json` ships alongside it.
+`build.sh` wipes `distribute` and rebuilds it every time. It checks that the plugin header version, the `KP_AGENT_READY_VERSION` constant and the readme stable tag all agree, copies the PHP files, readme, and license, and generates `languages/kp-agent-ready.pot` with WP-CLI.
 
 There are no translation files in `source`. The `.pot` is generated on each build and lives only in `distribute/languages`.
 
@@ -54,25 +53,25 @@ There are no translation files in `source`. The `.pot` is generated on each buil
 Tag the commit and push it. The release workflow stages `distribute` under the plugin slug, zips it, and publishes the zip on the tag.
 
 ```bash
-git tag v1.1.98
-git push --tags
+git tag v1.2.08
+git push origin v1.2.08
 ```
 
 ## Installing
 
-Install `distribute` as the plugin directory, or download the zip from a release. There is nothing to configure to get started — every module ships off by default and is toggled from the settings page.
+Install the [release zip](https://github.com/kpirnie/wpplugin-kp-agent-ready/releases), or copy the contents of `distribute` into `wp-content/plugins/kp-agent-ready`. Activate the plugin and open **Settings → KP Agent Ready**. The API catalog, skills index, MCP server card, Link headers, Content Signals, Markdown negotiation, and WebMCP are available by default. OAuth discovery, OAuth protected resource metadata, and llms.txt generation are opt-in.
 
 ## Architecture
 
 `Plugin` is a singleton. The bootstrap registers a PSR-4 autoloader over `src`, so there is no Composer dependency at runtime, then hands the option array to every module.
 
-Everything under `src/Modules` extends `AbstractModule` and does its work through a single `register()` method that hooks into WordPress. Nothing outside a module hooks anything.
+Everything under `src/Modules` extends `AbstractModule` and does its work through a single `register()` method that hooks into WordPress.
 
-* `LinkHeaders` - RFC 8288 `Link` response headers on every request
+* `LinkHeaders` - RFC 8288 `Link` response headers on WordPress responses that run the `send_headers` hook
 * `RobotsTxt` - Content Signals directives appended to the generated `robots.txt`
 * `WellKnown` - the `/.well-known/*` discovery endpoints
-* `MarkdownNegotiation` - serves markdown for singular posts and pages when the client asks for it
-* `WebMCP` - registers and injects the WebMCP tool context
+* `MarkdownNegotiation` - serves markdown on singular WordPress views when the client explicitly prefers `text/markdown`
+* `WebMCP` - registers and publishes search and navigation tools to browsers that implement `navigator.modelContext.provideContext()`
 * `LlmsTxt` - writes `/llms.txt` and `/llms-full.txt` to the web root and keeps them current
 
 `src/Settings/SettingsPage.php` is the admin screen. `src/Helpers/HtmlToMarkdown.php` is the stateless converter behind markdown negotiation.
@@ -85,10 +84,10 @@ All plugin settings live in one option key, `kp_agent_ready`. Activation registe
 
 ## Coding standards
 
-PSR-12 with the WordPress coding standards on top. Class files are namespaced under `KP\AgentReady`. Every superglobal read is unslashed and sanitized, every output is escaped, and every write path checks a nonce and a capability.
+See [Contributing](CONTRIBUTING.md) for development setup and how to submit changes. Report security issues through the private channels in the [Security Policy](SECURITY.md).
 
 Run Plugin Check against `distribute`, not `source` - the built tree is what ships.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the [MIT License](LICENSE).
